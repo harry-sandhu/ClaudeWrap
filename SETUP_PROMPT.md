@@ -46,28 +46,57 @@ you generate is uploaded anywhere unless you later choose to deploy it.
    never run that yourself without asking first, it isn't part of this
    script).
 
-5. **Do your own investigation**, exactly like the Claude Code prompt this
-   site hands out at `/platform/claude-code` (see `src/data/platforms.ts`
-   for the exact text if you want to read it first): look at your own
-   session logs under `~/.claude/projects/` and `~/.claude/history.jsonl`,
-   honestly report what date range they actually cover (default retention
-   is ~30 days), and build the rest of the schema — stats, topics, coding
-   profile, insights, a few honest roast lines — following the same
-   never-fabricate-a-stat rule: every number needs a `confidence` field,
-   and anything you can't support with real evidence gets omitted, not
-   guessed.
+5. **Prefer real git history over all of the above, when it's there.**
+   Claude Code's own session logs expire (~30 days by default) — that's a
+   hard limit on how far back *that* data can go. Git history does not
+   expire. Run:
+   ```bash
+   python3 scripts/build_git_activity.py --out /tmp/git-activity.json
+   ```
+   (same auto-detected root as step 4; pass `--year` if it isn't the
+   current year.) This is **whole-year, not 30-day**, because it reads
+   real commit timestamps straight off disk, not a log that gets cleaned
+   up. It gives you three things that are strictly better than guesses:
+   - `activeMonths` — real commit-month histogram for the whole year,
+     to use directly as `stats.activeMonths` instead of whatever (thinner)
+     picture the chat logs alone would give.
+   - `projects` (shipped/ongoing/abandoned) — "shipped" here means the
+     repo has a configured git remote (actually pushed somewhere), a
+     stronger signal than file-recency alone. Prefer this over step 4's
+     `roast-projects.json` for any project that's a real git repo; fall
+     back to step 4's data only for non-git projects it also found.
+   - `slop` — real insertions/deletions from `git log --shortstat` across
+     the year, so "lines generated vs. kept" is an actual measured ratio,
+     not something the AI estimates from chat alone.
 
-6. **Merge** the `roastProfile.projects` fragment from step 4 into the
-   `roastProfile` object you're building in step 5 (it takes priority over
-   any self-guessed project count, since it's backed by real file-activity
-   data, not inference from chat logs). The full schema shape is in
-   `src/schema/wrapped.ts`.
+6. **Do your own investigation** for whatever git history and Relict can't
+   cover (topics, coding profile, insights, personality archetype, a few
+   honest roast lines), exactly like the Claude Code prompt this site
+   hands out at `/platform/claude-code` (see `src/data/platforms.ts` for
+   the exact text if you want to read it first): look at your own session
+   logs under `~/.claude/projects/` and `~/.claude/history.jsonl`, and
+   honestly report what date range *those specifically* cover (short,
+   usually) — that limitation applies to conversation-derived fields only,
+   not to the git-derived ones from step 5. Same never-fabricate-a-stat
+   rule throughout: every number needs a `confidence` field, and anything
+   you can't support with real evidence gets omitted, not guessed.
 
-7. **Write the finished JSON** to `public/my-wrapped.json` in this repo
+7. **Merge**, in this priority order: git activity (step 5) first for
+   `activeMonths`, `roastProfile.projects`, and `roastProfile.slop`; then
+   Relict's `roast-projects.json` (step 4) to fill in anything step 5
+   didn't cover (non-git projects); then your own investigation (step 6)
+   for everything else. The full schema shape is in `src/schema/wrapped.ts`.
+   Set `dataCoverage.coveragePercentOfYear` honestly per section if
+   coverage differs between the git-derived parts (likely near 100% of
+   the year) and the chat-log-derived parts (likely much less) — don't
+   let one strong number imply the whole recap is full-year when only
+   part of it is.
+
+8. **Write the finished JSON** to `public/my-wrapped.json` in this repo
    (this path is gitignored — it's local-only, never committed or
    uploaded).
 
-8. **Start the app and show them their Wrapped**:
+9. **Start the app and show them their Wrapped**:
    ```bash
    npm install
    npm run dev
@@ -76,7 +105,7 @@ you generate is uploaded anywhere unless you later choose to deploy it.
    `/wrapped?local=1` — this loads `public/my-wrapped.json` automatically
    instead of requiring a manual paste (see `src/pages/WrappedView.tsx`).
 
-9. **Sharing it further** is their choice, not automatic: the PNG export
+10. **Sharing it further** is their choice, not automatic: the PNG export
    on the final card works the same as always, and if they want a hosted
    link instead of a local-only page, that's a real deploy (e.g.
    `vercel deploy` or similar) they'd do deliberately — not something this

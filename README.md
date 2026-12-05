@@ -40,14 +40,28 @@ technical plan.
 There's a second path besides pasting into the hosted site: clone this
 repo and ask your own Claude Code to follow [`SETUP_PROMPT.md`](SETUP_PROMPT.md).
 It will initialize the `tools/relict` submodule, scan your real projects
-with Relict (read-only, with your approval), run
-[`scripts/build_roast_profile.py`](scripts/build_roast_profile.py) to turn
-that into real shipped/ongoing/abandoned numbers (not a guess), do its own
-honest investigation of your Claude Code session logs for the rest, write
-the merged result to `public/my-wrapped.json` (gitignored, local-only), and
-start the dev server. Open `/wrapped?local=1` and it loads automatically —
-no copy-paste required. Sharing or hosting it further past that is always
-a deliberate, separate step, never automatic.
+with Relict (read-only, with your approval), and derive real roast data
+from two sources instead of guessing:
+
+- [`scripts/build_git_activity.py`](scripts/build_git_activity.py) — walks
+  your real git repos and reads actual commit history. Chat logs expire
+  (Claude Code's default retention is ~30 days), but git history doesn't,
+  so this is **whole-year by construction**: real commit-month activity,
+  "shipped" meaning the repo actually has a configured remote, and a real
+  insertions-vs-kept ratio from `git log --shortstat` instead of an
+  estimate.
+- [`scripts/build_roast_profile.py`](scripts/build_roast_profile.py) —
+  fills in anything git-based detection misses (non-git projects) from
+  Relict's broader file-activity index.
+
+Claude Code then does its own honest investigation of your session logs
+for whatever only a chat log can tell you (topics, insights, archetype —
+these genuinely are limited to whatever short window the logs still have),
+merges everything with git history taking priority for project/commit
+stats, writes the result to `public/my-wrapped.json` (gitignored,
+local-only), and starts the dev server. Open `/wrapped?local=1` and it
+loads automatically — no copy-paste required. Sharing or hosting it
+further past that is always a deliberate, separate step, never automatic.
 
 ## Development
 
