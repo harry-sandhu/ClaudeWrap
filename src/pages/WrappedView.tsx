@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Wrapped } from "../schema/wrapped";
+import { downloadShareCard } from "../lib/shareCard";
 
 export default function WrappedView() {
   const [data, setData] = useState<Wrapped | null>(null);
@@ -165,12 +166,20 @@ export default function WrappedView() {
               {data.shareableHighlights[0].subtext}
             </p>
           )}
-          <Link
-            to="/"
-            className="mt-10 inline-block rounded-xl border border-white/20 px-6 py-3 font-semibold hover:border-amber-400 hover:text-amber-300"
-          >
-            Make another
-          </Link>
+          <div className="mt-10 flex gap-3">
+            <button
+              onClick={() => downloadShareCard(data)}
+              className="rounded-xl bg-amber-400 px-6 py-3 font-bold text-black transition hover:bg-amber-300"
+            >
+              Download image
+            </button>
+            <Link
+              to="/"
+              className="inline-block rounded-xl border border-white/20 px-6 py-3 font-semibold hover:border-amber-400 hover:text-amber-300"
+            >
+              Make another
+            </Link>
+          </div>
         </Card>
       )}
     </div>

@@ -26,8 +26,8 @@ slop went — all built from real, derived numbers, never invented ones.
 ## Status
 
 Early build. Core flow (platform picker → prompt → paste → validated
-render) works end-to-end for all seven platforms with draft prompts.
-Not yet done: shareable image export, Cursor/Copilot prompt verification
+render → shareable PNG export) works end-to-end for all seven platforms
+with draft prompts. Not yet done: Cursor/Copilot prompt verification
 against current docs, and the `tools/relict` integration that will feed
 real local project data (shipped vs. abandoned) into the roast instead of
 relying on the AI's self-report alone.
