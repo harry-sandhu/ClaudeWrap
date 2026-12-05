@@ -66,8 +66,8 @@ export default function StoryDeck({ slides }: StoryDeckProps) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowDown" || e.key === "ArrowRight") next();
-      if (e.key === "ArrowUp" || e.key === "ArrowLeft") prev();
+      if (e.key === "ArrowRight") next();
+      if (e.key === "ArrowLeft") prev();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -112,16 +112,16 @@ export default function StoryDeck({ slides }: StoryDeckProps) {
       </div>
 
       <div
-        className="flex h-full w-full flex-col"
+        className="flex h-full w-full flex-row"
         style={{
-          transform: `translateY(-${index * 100}vh)`,
+          transform: `translateX(-${index * 100}vw)`,
           transition: reduced.current
             ? "none"
             : "transform 520ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
         {slides.map((render, i) => (
-          <div key={i} className="h-screen w-full shrink-0">
+          <div key={i} className="h-screen w-screen shrink-0">
             {render(i === index)}
           </div>
         ))}
