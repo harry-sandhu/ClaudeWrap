@@ -1,20 +1,65 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import type { Wrapped } from "../schema/wrapped";
+import { parseWrapped } from "../schema/wrapped";
 import { downloadShareCard } from "../lib/shareCard";
 
 export default function WrappedView() {
+  const [searchParams] = useSearchParams();
   const [data, setData] = useState<Wrapped | null>(null);
   const [missing, setMissing] = useState(false);
+  const [loadError, setLoadError] = useState<string[] | null>(null);
 
   useEffect(() => {
+    if (searchParams.get("local") === "1") {
+      fetch("/my-wrapped.json")
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const contentType = res.headers.get("content-type") ?? "";
+          if (contentType.includes("text/html")) {
+            throw new Error("not-found");
+          }
+          return res.text();
+        })
+        .then((text) => {
+          const result = parseWrapped(text);
+          if (!result.ok) {
+            setLoadError(result.errors);
+            return;
+          }
+          setData(result.data);
+        })
+        .catch(() => {
+          setLoadError([
+            "Couldn't load public/my-wrapped.json. Make sure SETUP_PROMPT.md's local flow wrote it there, and that the dev server has restarted since.",
+          ]);
+        });
+      return;
+    }
+
     const raw = sessionStorage.getItem("wrapped-data");
     if (!raw) {
       setMissing(true);
       return;
     }
     setData(JSON.parse(raw) as Wrapped);
-  }, []);
+  }, [searchParams]);
+
+  if (loadError) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
+        <p className="text-white/70">Couldn't load your local Wrapped:</p>
+        <ul className="max-w-md list-disc space-y-1 pl-5 text-left text-sm text-red-300">
+          {loadError.map((e) => (
+            <li key={e}>{e}</li>
+          ))}
+        </ul>
+        <Link to="/" className="text-amber-400 underline">
+          Start over
+        </Link>
+      </div>
+    );
+  }
 
   if (missing) {
     return (

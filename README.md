@@ -35,6 +35,20 @@ relying on the AI's self-report alone.
 See [`docs/PRODUCT_PLAN.md`](docs/PRODUCT_PLAN.md) for the full product and
 technical plan.
 
+## Run it on your own machine, with your own Claude Code
+
+There's a second path besides pasting into the hosted site: clone this
+repo and ask your own Claude Code to follow [`SETUP_PROMPT.md`](SETUP_PROMPT.md).
+It will initialize the `tools/relict` submodule, scan your real projects
+with Relict (read-only, with your approval), run
+[`scripts/build_roast_profile.py`](scripts/build_roast_profile.py) to turn
+that into real shipped/ongoing/abandoned numbers (not a guess), do its own
+honest investigation of your Claude Code session logs for the rest, write
+the merged result to `public/my-wrapped.json` (gitignored, local-only), and
+start the dev server. Open `/wrapped?local=1` and it loads automatically —
+no copy-paste required. Sharing or hosting it further past that is always
+a deliberate, separate step, never automatic.
+
 ## Development
 
 ```bash
