@@ -1,0 +1,9 @@
+tools/relict/.venv/
+tools/relict/data/
+tools/relict/dashboard/node_modules/
+tools/relict/dashboard/dist/
+node_modules/
+dist/
+.playwright-mcp/
+.env
+.env.local

@@ -1,0 +1,3 @@
+[submodule "tools/relict"]
+	path = tools/relict
+	url = https://github.com/harry-sandhu/Relict.git
