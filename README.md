@@ -1,4 +1,4 @@
-# AI Wrapped
+# ClaudeWrap
 
 Your year with AI, wrapped — like Spotify Wrapped, but for how you actually
 used ChatGPT, Claude, Claude Code, Cursor, Copilot, and Gemini.

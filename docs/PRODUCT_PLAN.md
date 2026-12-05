@@ -314,7 +314,7 @@ Rather than asking the source AI to *guess* which projects were shipped vs. aban
 2. **Ship-with-zero-backend for v1** vs. building the optional share-link backend from day one (§7, §11) — recommend zero-backend v1.
 3. **Target ship window** — recommend aligning to the December seasonal spike (§9); confirm desired launch date.
 4. **Tech stack** — not yet decided; needs a short follow-up discussion (framework, hosting, whether to use this Vercel-oriented environment's defaults — Next.js App Router — given no stack has been chosen yet).
-5. **Brand name** — "ClaudeWrap" (current repo name) implies Claude-specific branding; given the product is explicitly multi-platform/universal, recommend choosing a provider-neutral name before any public-facing work begins.
+5. **Brand name** — ~~open~~ **decided**: the founder confirmed "ClaudeWrap" as the name despite the multi-platform scope. The earlier concern (it reads Claude-specific) still applies as a known tradeoff, not a blocker — worth keeping in mind for how the universal/ChatGPT/Gemini pages frame themselves under this name, but not something to revisit without the founder raising it again.
 
 ---
 
