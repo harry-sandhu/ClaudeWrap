@@ -43,6 +43,35 @@ def is_vendored(path: str, extra_excludes: list[str]) -> bool:
     return any(s in path for s in DEFAULT_EXCLUDE_SUBSTRINGS + extra_excludes)
 
 
+KNOWN_NOISE_DIRNAMES = {
+    "go", "yay", ".cache", ".cargo", ".claude", ".npm", ".rustup", ".local",
+    ".config", "node_modules", "splunk", "Unity", "Library", ".vscode",
+    ".nvm", ".pyenv",
+}
+
+
+def autodetect_roots(cur: sqlite3.Cursor, home: str) -> list[str]:
+    """Pick the home subfolder(s) that actually hold real projects, by
+    counting indexed project records per top-level directory -- no need
+    to ask the user, Relict's own data already makes this obvious."""
+    cur.execute("SELECT path FROM records WHERE record_type = 'project'")
+    counts: dict[str, int] = {}
+    for (path,) in cur.fetchall():
+        if not path.startswith(home + "/"):
+            continue
+        rest = path[len(home) + 1 :]
+        top = rest.split("/", 1)[0]
+        if top in KNOWN_NOISE_DIRNAMES or top.startswith("."):
+            continue
+        counts[top] = counts.get(top, 0) + 1
+    if not counts:
+        return [home]
+    busiest = max(counts.values())
+    # include any top-level dir with at least a quarter of the busiest one's
+    # project count, so more than one real work folder can be picked up
+    return [f"{home}/{name}" for name, n in counts.items() if n >= busiest / 4]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -55,7 +84,13 @@ def main() -> int:
         action="append",
         default=[],
         help="Only consider projects whose path starts with this prefix. "
-        "Repeatable. Defaults to no filter (all indexed projects).",
+        "Repeatable. Default: auto-detected from which home subfolder "
+        "actually has the most indexed projects (no need to ask the user).",
+    )
+    parser.add_argument(
+        "--home",
+        default=str(Path.home()),
+        help="Home directory to auto-detect roots under, if --root is omitted.",
     )
     parser.add_argument(
         "--exclude",
@@ -92,6 +127,8 @@ def main() -> int:
     con = sqlite3.connect(str(db_path))
     cur = con.cursor()
 
+    roots = args.root or autodetect_roots(cur, args.home)
+
     cur.execute("SELECT COUNT(*) FROM deployments")
     deploys_ran = cur.fetchone()[0] > 0
 
@@ -109,7 +146,7 @@ def main() -> int:
     for path, name in projects:
         if is_vendored(path, args.exclude):
             continue
-        if args.root and not any(path.startswith(r) for r in args.root):
+        if not any(path.startswith(r) for r in roots):
             continue
 
         is_shipped = False
@@ -139,6 +176,7 @@ def main() -> int:
                 abandoned_examples.append(name or Path(path).name)
 
     result = {
+        "detectedRoots": roots,
         "projects": {
             "shipped": shipped,
             "ongoing": ongoing,

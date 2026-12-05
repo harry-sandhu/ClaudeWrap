@@ -28,16 +28,18 @@ you generate is uploaded anywhere unless you later choose to deploy it.
    relict scan --dry-run   # writes nothing, just shows what would be indexed
    relict scan             # commit it, builds tools/relict/data/relict.db
    ```
-   Ask the person running this which directory actually holds their real
-   projects (e.g. `~/projects`, `~/code`) before the next step — Relict
-   indexes the whole home directory by default, which includes a lot of
-   vendored/dependency noise that isn't "their work."
 
 4. **Derive real shipped/ongoing/abandoned numbers** from that database:
    ```bash
    cd ../..   # back to the ClaudeWrap repo root
-   python3 scripts/build_roast_profile.py --root <their real projects folder> --out /tmp/roast-projects.json
+   python3 scripts/build_roast_profile.py --out /tmp/roast-projects.json
    ```
+   No need to ask which folder holds their real projects — the script
+   auto-detects it from Relict's own data (whichever home subfolder has
+   the most indexed projects, after excluding known noise like `go`,
+   `node_modules`, `.cache`, game-engine/tool install dirs, etc.) and
+   reports what it picked in the output's `detectedRoots` field. Only
+   pass `--root` yourself if that field looks wrong.
    Read `/tmp/roast-projects.json`. Its `confidence` field will say
    `"estimated"` unless they've also run `relict deploys` themselves inside
    `tools/relict` (which makes live calls to their GitHub/Vercel accounts —
