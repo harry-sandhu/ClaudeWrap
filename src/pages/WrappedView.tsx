@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { Wrapped } from "../schema/wrapped";
 import { parseWrapped } from "../schema/wrapped";
 import { downloadShareCard } from "../lib/shareCard";
+import { useCountUp } from "../lib/useCountUp";
+import StoryDeck from "../components/StoryDeck";
 
 export default function WrappedView() {
   const [searchParams] = useSearchParams();
@@ -78,175 +80,214 @@ export default function WrappedView() {
   const accent = isRoast ? "text-amber-400" : "text-sky-400";
   const accentBorder = isRoast ? "border-amber-500/30" : "border-sky-500/30";
 
-  return (
-    <div className="snap-y snap-mandatory overflow-y-scroll" style={{ height: "100vh" }}>
-      <Card>
-        <p className={`text-sm font-semibold uppercase tracking-[0.2em] ${accent}`}>
-          {data.meta.year} Wrapped
-        </p>
-        <h1 className="mt-4 text-4xl font-black sm:text-6xl">
-          {isRoast ? "Let's see the damage." : "Your year, recapped."}
-        </h1>
-        <p className="mt-4 max-w-md text-white/50">
-          Coverage: {data.dataCoverage.overallConfidence} confidence
-          {data.dataCoverage.coveragePercentOfYear != null &&
-            ` · ~${data.dataCoverage.coveragePercentOfYear}% of the year`}
-        </p>
-        {data.dataCoverage.limitations.length > 0 && (
-          <ul className="mt-3 max-w-md space-y-1 text-xs text-white/35">
-            {data.dataCoverage.limitations.map((l) => (
-              <li key={l}>⚠ {l}</li>
-            ))}
-          </ul>
-        )}
+  const slides: ((active: boolean) => ReactNode)[] = [];
+
+  slides.push((active) => (
+    <Card active={active}>
+      <p className={`text-sm font-semibold uppercase tracking-[0.2em] ${accent}`}>
+        {data.meta.year} Wrapped
+      </p>
+      <h1 className="mt-4 text-4xl font-black sm:text-6xl">
+        {isRoast ? "Let's see the damage." : "Your year, recapped."}
+      </h1>
+      <p className="mt-4 max-w-md text-white/50">
+        Coverage: {data.dataCoverage.overallConfidence} confidence
+        {data.dataCoverage.coveragePercentOfYear != null &&
+          ` · ~${data.dataCoverage.coveragePercentOfYear}% of the year`}
+      </p>
+      {data.dataCoverage.limitations.length > 0 && (
+        <ul className="mt-3 max-w-md space-y-1 text-xs text-white/35">
+          {data.dataCoverage.limitations.map((l) => (
+            <li key={l}>⚠ {l}</li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  ));
+
+  if (data.stats?.totalConversations) {
+    const tc = data.stats.totalConversations;
+    slides.push((active) => (
+      <Card active={active}>
+        <Label accent={accent}>Total conversations</Label>
+        <BigNumber value={tc.value} active={active} />
+        <Confidence c={tc.confidence} />
       </Card>
+    ));
+  }
 
-      {data.stats?.totalConversations && (
-        <Card>
-          <Label accent={accent}>Total conversations</Label>
-          <BigNumber>{String(data.stats.totalConversations.value)}</BigNumber>
-          <Confidence c={data.stats.totalConversations.confidence} />
-        </Card>
-      )}
-
-      {data.topics.length > 0 && (
-        <Card>
-          <Label accent={accent}>What you talked about</Label>
-          <ul className="mt-4 space-y-2">
-            {data.topics.slice(0, 8).map((t) => (
-              <li key={t.label} className="text-lg text-white/80">
-                {t.label}
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-
-      {data.codingProfile && (
-        <Card>
-          <Label accent={accent}>Coding profile</Label>
-          <p className="mt-4 text-2xl font-bold">
-            {Math.round((data.codingProfile.codingVsNonCodingShare ?? 0) * 100)}%
-            of it was code
-          </p>
-          <ul className="mt-4 space-y-1">
-            {data.codingProfile.languages.slice(0, 6).map((l) => (
-              <li key={l.name} className="text-white/70">
-                {l.name} — {Math.round(l.share * 100)}%
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-
-      {isRoast && data.roastProfile && (
-        <>
-          <Card roast>
-            <Label accent={accent}>The slop report</Label>
-            <p className="mt-4 text-2xl font-bold">
-              {data.roastProfile.slop?.generatedVolumeEstimate ?? "A lot."}
-            </p>
-            {data.roastProfile.slop?.keptOrShippedShare != null && (
-              <p className="mt-2 text-white/60">
-                Only {Math.round(data.roastProfile.slop.keptOrShippedShare * 100)}
-                % of it actually survived.
-              </p>
-            )}
-            <Confidence c={data.roastProfile.slop?.confidence} />
-          </Card>
-
-          {data.roastProfile.projects && (
-            <Card roast>
-              <Label accent={accent}>Projects: the verdict</Label>
-              <div className="mt-4 grid grid-cols-3 gap-4 text-center">
-                <Stat n={data.roastProfile.projects.shipped} label="Shipped" good />
-                <Stat n={data.roastProfile.projects.ongoing} label="Ongoing" />
-                <Stat n={data.roastProfile.projects.abandoned} label="Abandoned" bad />
-              </div>
-              {data.roastProfile.projects.abandonedExamples.length > 0 && (
-                <ul className="mt-6 space-y-1 text-sm text-white/40">
-                  {data.roastProfile.projects.abandonedExamples.map((p) => (
-                    <li key={p}>💀 {p}</li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-          )}
-
-          {data.roastProfile.roastLines.length > 0 && (
-            <Card roast>
-              <Label accent={accent}>The roast</Label>
-              <ul className="mt-4 space-y-4">
-                {data.roastProfile.roastLines.map((line) => (
-                  <li key={line} className="text-xl font-semibold text-white/90">
-                    "{line}"
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-        </>
-      )}
-
-      {data.insights?.personalityArchetype && (
-        <Card>
-          <Label accent={accent}>Your archetype</Label>
-          <h2 className="mt-4 text-3xl font-black">
-            {data.insights.personalityArchetype.label}
-          </h2>
-          <p className="mt-3 max-w-md text-white/60">
-            {data.insights.personalityArchetype.description}
-          </p>
-        </Card>
-      )}
-
-      {data.shareableHighlights.length > 0 && (
-        <Card className={accentBorder}>
-          <Label accent={accent}>Share this</Label>
-          <h2 className="mt-4 text-3xl font-black">
-            {data.shareableHighlights[0].headline}
-          </h2>
-          {data.shareableHighlights[0].subtext && (
-            <p className="mt-2 text-white/60">
-              {data.shareableHighlights[0].subtext}
-            </p>
-          )}
-          <div className="mt-10 flex gap-3">
-            <button
-              onClick={() => downloadShareCard(data)}
-              className="rounded-xl bg-amber-400 px-6 py-3 font-bold text-black transition hover:bg-amber-300"
+  if (data.topics.length > 0) {
+    slides.push((active) => (
+      <Card active={active}>
+        <Label accent={accent}>What you talked about</Label>
+        <ul className="mt-4 space-y-2">
+          {data.topics.slice(0, 8).map((t, i) => (
+            <li
+              key={t.label}
+              className="text-lg text-white/80 transition-all duration-500"
+              style={{
+                transitionDelay: active ? `${150 + i * 80}ms` : "0ms",
+                opacity: active ? 1 : 0,
+                transform: active ? "translateY(0)" : "translateY(8px)",
+              }}
             >
-              Download image
-            </button>
-            <Link
-              to="/"
-              className="inline-block rounded-xl border border-white/20 px-6 py-3 font-semibold hover:border-amber-400 hover:text-amber-300"
-            >
-              Make another
-            </Link>
+              {t.label}
+            </li>
+          ))}
+        </ul>
+      </Card>
+    ));
+  }
+
+  if (data.codingProfile) {
+    const cp = data.codingProfile;
+    slides.push((active) => (
+      <Card active={active}>
+        <Label accent={accent}>Coding profile</Label>
+        <p className="mt-4 text-2xl font-bold">
+          {Math.round((cp.codingVsNonCodingShare ?? 0) * 100)}% of it was code
+        </p>
+        <ul className="mt-4 space-y-1">
+          {cp.languages.slice(0, 6).map((l) => (
+            <li key={l.name} className="text-white/70">
+              {l.name} — {Math.round(l.share * 100)}%
+            </li>
+          ))}
+        </ul>
+      </Card>
+    ));
+  }
+
+  if (isRoast && data.roastProfile) {
+    const rp = data.roastProfile;
+    slides.push((active) => (
+      <Card active={active} roast>
+        <Label accent={accent}>The slop report</Label>
+        <p className="mt-4 text-2xl font-bold">
+          {rp.slop?.generatedVolumeEstimate ?? "A lot."}
+        </p>
+        {rp.slop?.keptOrShippedShare != null && (
+          <p className="mt-2 text-white/60">
+            Only {Math.round(rp.slop.keptOrShippedShare * 100)}% of it actually
+            survived.
+          </p>
+        )}
+        <Confidence c={rp.slop?.confidence} />
+      </Card>
+    ));
+
+    if (rp.projects) {
+      const projects = rp.projects;
+      slides.push((active) => (
+        <Card active={active} roast>
+          <Label accent={accent}>Projects: the verdict</Label>
+          <div className="mt-4 grid grid-cols-3 gap-4 text-center">
+            <Stat n={projects.shipped} label="Shipped" good active={active} />
+            <Stat n={projects.ongoing} label="Ongoing" active={active} />
+            <Stat n={projects.abandoned} label="Abandoned" bad active={active} />
           </div>
+          {projects.abandonedExamples.length > 0 && (
+            <ul className="mt-6 space-y-1 text-sm text-white/40">
+              {projects.abandonedExamples.map((p) => (
+                <li key={p}>💀 {p}</li>
+              ))}
+            </ul>
+          )}
         </Card>
-      )}
-    </div>
-  );
+      ));
+    }
+
+    if (rp.roastLines.length > 0) {
+      slides.push((active) => (
+        <Card active={active} roast>
+          <Label accent={accent}>The roast</Label>
+          <ul className="mt-4 space-y-4">
+            {rp.roastLines.map((line, i) => (
+              <li
+                key={line}
+                className="text-xl font-semibold text-white/90 transition-all duration-500"
+                style={{
+                  transitionDelay: active ? `${200 + i * 150}ms` : "0ms",
+                  opacity: active ? 1 : 0,
+                  transform: active ? "scale(1)" : "scale(0.92)",
+                }}
+              >
+                "{line}"
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ));
+    }
+  }
+
+  if (data.insights?.personalityArchetype) {
+    const arch = data.insights.personalityArchetype;
+    slides.push((active) => (
+      <Card active={active}>
+        <Label accent={accent}>Your archetype</Label>
+        <h2 className="mt-4 text-3xl font-black">{arch.label}</h2>
+        <p className="mt-3 max-w-md text-white/60">{arch.description}</p>
+      </Card>
+    ));
+  }
+
+  if (data.shareableHighlights.length > 0) {
+    const highlight = data.shareableHighlights[0];
+    slides.push((active) => (
+      <Card active={active} className={accentBorder}>
+        <Label accent={accent}>Share this</Label>
+        <h2 className="mt-4 text-3xl font-black">{highlight.headline}</h2>
+        {highlight.subtext && (
+          <p className="mt-2 text-white/60">{highlight.subtext}</p>
+        )}
+        <div className="mt-10 flex gap-3">
+          <button
+            onClick={() => downloadShareCard(data)}
+            className="rounded-xl bg-amber-400 px-6 py-3 font-bold text-black transition hover:bg-amber-300"
+          >
+            Download image
+          </button>
+          <Link
+            to="/"
+            className="inline-block rounded-xl border border-white/20 px-6 py-3 font-semibold hover:border-amber-400 hover:text-amber-300"
+          >
+            Make another
+          </Link>
+        </div>
+      </Card>
+    ));
+  }
+
+  return <StoryDeck slides={slides} />;
 }
 
 function Card({
   children,
   roast,
+  active,
   className = "",
 }: {
   children: React.ReactNode;
   roast?: boolean;
+  active: boolean;
   className?: string;
 }) {
   return (
     <section
-      className={`snap-start flex min-h-screen w-full flex-col items-center justify-center px-6 text-center ${
+      className={`flex h-full w-full flex-col items-center justify-center px-6 text-center ${
         roast ? "bg-gradient-to-b from-amber-950/40 to-black" : ""
       } ${className}`}
     >
-      <div className="max-w-xl">{children}</div>
+      <div
+        className="max-w-xl transition-all duration-700 ease-out"
+        style={{
+          opacity: active ? 1 : 0,
+          transform: active ? "translateY(0) scale(1)" : "translateY(18px) scale(0.97)",
+        }}
+      >
+        {children}
+      </div>
     </section>
   );
 }
@@ -259,8 +300,22 @@ function Label({ children, accent }: { children: React.ReactNode; accent: string
   );
 }
 
-function BigNumber({ children }: { children: React.ReactNode }) {
-  return <p className="mt-4 text-6xl font-black sm:text-8xl">{children}</p>;
+function BigNumber({
+  value,
+  active,
+}: {
+  value: string | number;
+  active: boolean;
+}) {
+  const numeric = typeof value === "number" ? value : Number(value);
+  const isNumeric = !Number.isNaN(numeric);
+  const animated = useCountUp(isNumeric ? numeric : 0, active && isNumeric);
+
+  return (
+    <p className="mt-4 text-6xl font-black sm:text-8xl">
+      {isNumeric ? animated.toLocaleString() : String(value)}
+    </p>
+  );
 }
 
 function Confidence({ c }: { c?: string }) {
@@ -268,7 +323,20 @@ function Confidence({ c }: { c?: string }) {
   return <p className="mt-2 text-xs text-white/30">({c})</p>;
 }
 
-function Stat({ n, label, good, bad }: { n: number; label: string; good?: boolean; bad?: boolean }) {
+function Stat({
+  n,
+  label,
+  good,
+  bad,
+  active,
+}: {
+  n: number;
+  label: string;
+  good?: boolean;
+  bad?: boolean;
+  active: boolean;
+}) {
+  const animated = useCountUp(n, active);
   return (
     <div>
       <p
@@ -276,7 +344,7 @@ function Stat({ n, label, good, bad }: { n: number; label: string; good?: boolea
           good ? "text-emerald-400" : bad ? "text-red-400" : "text-white"
         }`}
       >
-        {n}
+        {animated}
       </p>
       <p className="mt-1 text-xs uppercase tracking-wide text-white/40">{label}</p>
     </div>
