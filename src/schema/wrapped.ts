@@ -39,6 +39,8 @@ const projectSchema = z.object({
   name: z.string().max(120),
   summary: z.string().max(400).optional(),
   status: z.enum(["started", "completed", "ongoing"]).optional(),
+  commits: z.number().int().min(0).optional(),
+  linesAdded: z.number().int().min(0).optional(),
 });
 
 const codingProfileSchema = z.object({
@@ -55,6 +57,7 @@ const roastProfileSchema = z.object({
   slop: z
     .object({
       generatedVolumeEstimate: z.string().max(200).optional(),
+      totalLinesAdded: z.number().int().min(0).optional(),
       keptOrShippedShare: z.number().min(0).max(1).optional(),
       confidence,
     })
@@ -76,11 +79,82 @@ const roastProfileSchema = z.object({
   roastLines: z.array(z.string().max(280)).max(12).default([]),
 });
 
+const archetypeScoreSchema = z.object({
+  archetype: z.string().max(60),
+  score: z.number().min(0).max(1),
+  evidence: z.array(z.string().max(200)).max(8).default([]),
+});
+
 const insightsSchema = z.object({
   personalityArchetype: z
     .object({
       label: z.string().max(60),
       description: z.string().max(400),
+      confidence,
+      tag: z.string().max(40).optional(),
+      tagExplanation: z.string().max(200).optional(),
+      secondary: archetypeScoreSchema.optional(),
+      evidence: z.array(z.string().max(200)).max(8).default([]),
+      totalPossibleNames: z.number().int().min(1).optional(),
+    })
+    .optional(),
+  oldestTech: z
+    .object({
+      repoName: z.string().max(120),
+      date: z.string(),
+      confidence,
+    })
+    .optional(),
+  // Real, cited external comparisons (language usage stats, reputation
+  // surveys, ecosystem-growth figures) -- a list because more than one
+  // genuine angle can apply to the same person (e.g. a usage-share stat
+  // for their top language AND a reputation-survey stat), each one
+  // independently sourced and independently skippable if no honest match
+  // was found for that specific angle.
+  externalContext: z
+    .array(
+      z.object({
+        subject: z.string().max(60),
+        claim: z.string().max(300),
+        source: z.string().max(120),
+        sourceUrl: z.string().max(300).optional(),
+        confidence,
+      }),
+    )
+    .max(4)
+    .default([]),
+  repoStars: z
+    .object({
+      repoName: z.string().max(120),
+      stars: z.number().int().min(0),
+      forks: z.number().int().min(0).optional(),
+      totalStarsAcrossOwnedRepos: z.number().int().min(0).optional(),
+      ownedRepoCount: z.number().int().min(0).optional(),
+      confidence,
+    })
+    .optional(),
+  githubActivity: z
+    .object({
+      contributionsThisYear: z.number().int().min(0),
+      confidence,
+    })
+    .optional(),
+  dependencyTrivia: z
+    .object({
+      packageName: z.string().max(100),
+      ecosystem: z.string().max(40),
+      downloads: z.number().int().min(0),
+      period: z.string().max(60),
+      source: z.string().max(120),
+      confidence,
+    })
+    .optional(),
+  dayInHistory: z
+    .object({
+      date: z.string(),
+      event: z.string().max(200),
+      source: z.string().max(120),
+      yourEvent: z.string().max(200),
       confidence,
     })
     .optional(),
@@ -138,6 +212,38 @@ export const wrappedSchema = z.object({
         )
         .max(20)
         .default([]),
+      activityPatterns: z
+        .object({
+          commitHourHistogram: z
+            .array(z.object({ hour: z.number().int().min(0).max(23), commits: z.number().int().min(0) }))
+            .max(24)
+            .default([]),
+          midnightCommitShare: z.number().min(0).max(1).optional(),
+          weekendCommitShare: z.number().min(0).max(1).optional(),
+          longestStreakDays: z.number().int().min(0).optional(),
+          totalActiveDays: z.number().int().min(0).optional(),
+          busiestDay: z.object({ date: z.string(), commits: z.number().int().min(0) }).optional(),
+          busiestMonth: z.string().optional(),
+          avgCommitsPerActiveDay: z.number().min(0).optional(),
+          confidence,
+        })
+        .optional(),
+      commitAnalysis: z
+        .object({
+          biggestCommit: z
+            .object({ repo: z.string().max(120), changedLines: z.number().int().min(0), message: z.string().max(200).optional() })
+            .optional(),
+          largestAddition: z.number().int().min(0).optional(),
+          largestDeletion: z.number().int().min(0).optional(),
+          topMessageWords: z.array(z.object({ word: z.string().max(40), count: z.number().int().min(0) })).max(10).default([]),
+          topMessagePrefixes: z.array(z.object({ prefix: z.string().max(30), count: z.number().int().min(0) })).max(10).default([]),
+          firstCommitOfYear: z.object({ date: z.string(), repo: z.string().max(120) }).optional(),
+          lastCommitOfYear: z.object({ date: z.string(), repo: z.string().max(120) }).optional(),
+          mergeCommitCount: z.number().int().min(0).optional(),
+          activeRepoCount: z.number().int().min(0).optional(),
+          confidence,
+        })
+        .optional(),
     })
     .optional(),
   topics: z.array(topicSchema).max(30).default([]),

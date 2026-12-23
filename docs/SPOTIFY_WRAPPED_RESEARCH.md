@@ -126,17 +126,73 @@ differentiator, not just a hedge. Keep leaning into transparency as the
 product's trust mechanism; it's solving a problem Spotify demonstrably has
 never solved for its own users.
 
+## Motion and animation
+
+Research pass specifically on how Wrapped's story cards move, since
+ClaudeWrap's first animation pass (one shared GSAP pop on the hero number,
+flat CSS fades on lists) made every card feel the same.
+
+- **Hybrid Lottie + native split.** Spotify's own 2024 engineering post on
+  2023 Wrapped says they moved "Lottie-first whenever it made sense" for
+  generic, non-personalized brand/intro animation (After Effects exports,
+  one build shared across platforms), but kept **native** animation code
+  for anything data-driven — Lottie's JSON keyframes can't parameterize
+  off a specific user's numbers, and interactive bits like the card flip
+  needed native code to respond to touch — [engineering.atspotify.com, Jan
+  2024](https://engineering.atspotify.com/2024/01/exploring-the-animation-landscape-of-2023-wrapped).
+  **Takeaway for ClaudeWrap:** the generic/brand moments (intro, share
+  card chrome) can afford more decorative flourish since they don't carry
+  per-user data; the data-bearing numbers (total conversations, slop
+  stats, project counts) are exactly where the motion needs to be driven
+  by the real value animating in, which is already what `useCountUp` and
+  `HeroPop` do — this validates keeping that split rather than suggesting
+  a rewrite.
+- **Distinct per-card motion vocabulary, not one repeated effect.** A
+  60fps.design breakdown of 2025 Wrapped's "highlights" transition
+  describes high-contrast text that scales up to fill the screen,
+  staggered grid reveals for lists of artists, and springy
+  carousel-snapping physics — three different techniques for three
+  different content shapes, not one fade reused everywhere —
+  [60fps.design](https://60fps.design/shots/spotify-2025-wrapped-highlights-transition-text-animation).
+  **Takeaway:** this is the direct justification for giving each
+  ClaudeWrap card type (numeral, list, bar chart, archetype, final card)
+  its own distinct entrance choreography instead of one shared `HeroPop`
+  reused on every card — implemented below.
+- **Typography on layered planes, title-sequence feel.** Active Theory's
+  2018 technical case study on the original web Wrapped describes
+  typography placed on different Z-depth planes with parallax-like motion
+  so the story reads like a title sequence rather than a static slide —
+  [medium.com/active-theory, 2018](https://medium.com/active-theory/spotify-wrapped-2018-technical-case-study-5b7cfb7e9d3a).
+  Secondary/unofficial sources (not Spotify's own) describe the general
+  "Wrapped style" as one big number per card with a short, punchy burst
+  of motion rather than continuous ambient movement — entrance-weighted,
+  not idle-looping — consistent with this project's existing
+  "one orchestrated moment per card" principle; no official Spotify source
+  was found confirming continuous background motion, so ClaudeWrap keeps
+  motion concentrated on entrance (plus one restrained idle glow on the
+  flame card specifically, since heat/pulse is the literal concept of
+  that card) rather than adding looping motion everywhere.
+
 ## Concrete follow-ups worth doing in ClaudeWrap
 
-1. Add a minimum-evidence threshold (not just a confidence label) for
+1. [x] Add a minimum-evidence threshold (not just a confidence label) for
    specific stats — e.g. don't render a "top language" or "top topic"
    card at all below some count, matching Spotify's "≥30 tracks" pattern,
    rather than showing a technically-true but meaningless stat from 2
-   data points.
-2. Consider one lightweight "bonus/gimmick" card in the deck (Spotify's
+   data points. **Done:** `src/lib/thresholds.ts`, applied in
+   `WrappedView.tsx` for totals/months/topics/languages.
+2. [x] Consider one lightweight "bonus/gimmick" card in the deck (Spotify's
    "Clubs"/astrological-sign/Fan-Leaderboard equivalent) for delight,
-   as long as it's built from real derived data, never invented.
+   as long as it's built from real derived data, never invented. **Done:**
+   the "1 of N possible archetypes" card right after the archetype reveal
+   — N is the real size of `score_archetypes()`'s word-bank combination
+   space (computed in `build_git_activity.py`, carried through
+   `insights.personalityArchetype.totalPossibleNames`), not an invented
+   number.
 3. Do **not** attempt a population-percentile stat ("top X% of users")
    without a real population to compare against — flag this explicitly
    as a line we don't cross, since we have no backend/no other users'
-   data to compare to honestly.
+   data to compare to honestly. The bonus card above is the deliberately
+   safe version of this instinct: a real combinatorial fact about *our
+   own scoring code*, framed explicitly as not a comparison to other
+   users (see the card's own disclaimer line).
